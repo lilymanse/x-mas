@@ -546,6 +546,8 @@
   }
   function renderStrip(ctx, ox, opts = {}){
     ctx.save(); ctx.translate(ox, 0);
+    // 한 줄(600x1800) 밖으로 무늬·스티커가 번지지 않도록 잘라내기
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     ctx.fillStyle = state.bg; ctx.fillRect(0, 0, W, H);
     drawPattern(ctx);
     // 사진
