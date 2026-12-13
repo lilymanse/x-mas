@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="크리스마스네컷">
+<meta name="theme-color" content="#0f3d2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>크리스마스 네컷 포토부스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Great+Vibes&family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#b3122e; --red2:#8e0e24; --green:#0f3d2a; --green2:#165a3d;
+    --gold:#e8c15a; --cream:#fff8ec; --ink:#1d1d1d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%; overscroll-behavior:none}
+  body{
+    font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    background:radial-gradient(circle at 30% 10%, #1f6b47 0%, var(--green) 55%, #082519 100%);
+    color:var(--cream); touch-action:manipulation; user-select:none; -webkit-user-select:none;
+    overflow:hidden;
+  }
+  button{font-family:inherit; touch-action:manipulation}
+  .screen{position:fixed; inset:0; display:none; padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .screen.active{display:flex}
+  .jua{font-family:"Jua",sans-serif; font-weight:400}
+
+  .btn{border:0; border-radius:18px; padding:14px 22px; font-size:20px; font-weight:700; cursor:pointer;
+       background:var(--cream); color:var(--green); box-shadow:0 4px 0 rgba(0,0,0,.25); transition:transform .08s}
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.25)}
+  .btn.red{background:var(--red); color:#fff}
+  .btn.gold{background:var(--gold); color:#3b2a00}
+  .btn.ghost{background:rgba(255,255,255,.12); color:var(--cream); box-shadow:none; border:2px solid rgba(255,255,255,.3)}
+  .btn.big{font-size:30px; padding:22px 56px; border-radius:28px}
+  .btn.sm{font-size:16px; padding:10px 14px; border-radius:12px}
+
+  /* falling snow */
+  .snow{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0}
+  .snow i{position:absolute; top:-10px; width:8px; height:8px; border-radius:50%; background:#fff; opacity:.8; animation:fall linear infinite}
+  @keyframes fall{to{transform:translate3d(var(--dx),105vh,0)}}
+
+  /* start */
+  #start{flex-direction:column; align-items:center; justify-content:center; gap:26px; text-align:center}
+  #start > *{position:relative; z-index:1}
+  #start h1{margin:0; font-size:clamp(42px,7vw,84px); line-height:1.1; text-shadow:0 4px 0 var(--red2), 0 8px 18px rgba(0,0,0,.4)}
+  #start h1 small{display:block; font-family:"Great Vibes",cursive; font-size:.6em; color:var(--gold); text-shadow:none; margin-bottom:6px}
+  .opt-row{display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:20px}
+  .seg{display:inline-flex; background:rgba(0,0,0,.25); border-radius:16px; padding:4px}
+  .seg button{border:0; background:transparent; color:var(--cream); font-size:19px; font-weight:700; padding:10px 18px; border-radius:12px}
+  .seg button.on{background:var(--gold); color:#3b2a00}
+  .hint{opacity:.75; font-size:16px}
+  .err{background:rgba(179,18,46,.9); padding:12px 18px; border-radius:14px; font-size:16px; max-width:640px; display:none}
+
+  /* shoot */
+  #shoot{flex-direction:column; align-items:center; justify-content:center; gap:16px}
+  .shoot-top{display:flex; width:100%; max-width:1100px; justify-content:space-between; align-items:center}
+  #shotLabel{font-size:34px}
+  .stage{position:relative; width:min(94vw, calc((100dvh - 250px) * 1.5)); aspect-ratio:3/2; border-radius:22px; overflow:hidden;
+         background:#000; border:8px solid var(--cream); box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .stage video{width:100%; height:100%; object-fit:cover; display:block}
+  .stage video.mirror{transform:scaleX(-1)}
+  #countdown{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:"Jua",sans-serif;
+             font-size:min(34vw,300px); color:#fff; text-shadow:0 6px 30px rgba(0,0,0,.6); opacity:0; pointer-events:none}
+  #countdown.show{opacity:1}
+  #countdown.pop{animation:pop .9s ease-out}
+  @keyframes pop{0%{transform:scale(1.6); opacity:0} 25%{transform:scale(1); opacity:1} 100%{transform:scale(.85); opacity:.85}}
+  #flash{position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none}
+  #flash.go{animation:flash .45s ease-out}
+  @keyframes flash{0%{opacity:1} 100%{opacity:0}}
+  .thumbs{display:flex; gap:12px}
+  .thumbs div{width:min(18vw,150px); aspect-ratio:3/2; border-radius:10px; background:rgba(255,255,255,.12) center/cover no-repeat;
+              border:3px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700}
+  .thumbs div.cur{border-color:var(--gold); box-shadow:0 0 0 4px rgba(232,193,90,.35)}
+
+  /* review */
+  #review{flex-direction:column; align-items:center; justify-content:center; gap:18px}
+  #review h2{margin:0; font-size:36px}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; width:min(94vw, calc((100dvh - 220px) * 1.45))}
+  .grid .cell{position:relative; border-radius:16px; overflow:hidden; border:5px solid var(--cream); aspect-ratio:3/2; background:#000}
+  .grid img{width:100%; height:100%; object-fit:cover; display:block}
+  .grid .num{position:absolute; top:8px; left:8px; background:var(--red); color:#fff; border-radius:10px; padding:2px 10px; font-weight:800}
+  .grid .retake{position:absolute; right:8px; bottom:8px}
+  .row{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
+
+  /* edit */
+  #edit{gap:18px; align-items:stretch}
+  .preview-wrap{flex:0 0 auto; display:flex; align-items:center; justify-content:center; height:100%}
+  #preview{height:100%; max-height:calc(100dvh - 32px); width:auto; aspect-ratio:1/3; border-radius:6px; box-shadow:0 10px 30px rgba(0,0,0,.5);
+           touch-action:none; background:#fff}
+  .panel{flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; overflow:hidden}
+  .actions{display:flex; gap:10px; flex-wrap:wrap}
+  .actions .btn{flex:1; min-width:120px; font-size:19px; padding:14px 10px; white-space:nowrap}
+  @media (orientation:portrait){ .actions{display:grid; grid-template-columns:1fr 1fr} .actions .btn{min-width:0} }
+  .tabs{display:flex; gap:8px}
+  .tabs button{flex:1; border:0; border-radius:14px 14px 0 0; padding:12px; font-size:19px; font-weight:800; background:rgba(0,0,0,.25); color:var(--cream)}
+  .tabs button.on{background:var(--cream); color:var(--green)}
+  .tabpane{display:none; background:var(--cream); color:var(--ink); border-radius:0 0 18px 18px; padding:18px; overflow:auto; flex:1;
+           -webkit-overflow-scrolling:touch}
+  .tabpane.on{display:block}
+  .tabpane h3{margin:4px 0 10px; font-size:18px; color:var(--green)}
+  .tabpane h3:not(:first-child){margin-top:20px}
+  .swatches{display:flex; flex-wrap:wrap; gap:10px}
+  .sw{width:64px; height:64px; border-radius:16px; border:3px solid #ddd; display:flex; align-items:flex-end; justify-content:center;
+      font-size:11px; font-weight:800; padding-bottom:4px; cursor:pointer}
+  .sw.on{border-color:var(--gold); box-shadow:0 0 0 3px var(--gold)}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{border:2px solid #d9d2c3; background:#fff; color:var(--ink); border-radius:999px; padding:10px 16px; font-size:17px; font-weight:700}
+  .chip.on{background:var(--green); color:#fff; border-color:var(--green)}
+  .field{display:flex; align-items:center; gap:10px; margin:8px 0; font-size:17px; font-weight:700}
+  .field input[type=text]{flex:1; font-size:20px; padding:12px 14px; border-radius:12px; border:2px solid #d9d2c3; user-select:text; -webkit-user-select:text; min-width:0}
+  input[type=color]{width:56px; height:44px; border:0; background:none; padding:0}
+  input[type=range]{flex:1; height:36px}
+  .emojis{display:grid; grid-template-columns:repeat(auto-fill,minmax(58px,1fr)); gap:6px}
+  .emojis button{font-size:36px; height:62px; border:0; border-radius:14px; background:#fff; box-shadow:0 2px 0 #e3dccd}
+  .emojis button:active{background:#ffeec2}
+  .selbox{margin-top:14px; padding:12px; border-radius:14px; background:#fff; border:2px dashed var(--gold)}
+  .selbox.off{opacity:.45; pointer-events:none}
+  .small{font-size:14px; color:#666}
+
+  @media (max-width:640px){
+    #edit{flex-direction:column; overflow:auto}
+    .preview-wrap{height:62vh}
+    #preview{max-height:62vh}
+  }
+
+  /* print */
+  #printArea{display:none}
+  @page{size:4in 6in; margin:0}
+  @media print{
+    html,body{background:#fff !important; height:auto; overflow:visible}
+    body > *{display:none !important}
+    #printArea{display:block !important; margin:0; padding:0}
+    #printArea img{display:block; width:4in; height:6in}
+  }
+</style>
+</head>
+<body>
+
+<div class="snow" id="snow"></div>
+
+<!-- 1. 시작 화면 -->
+<section class="screen active" id="start">
+  <h1 class="jua"><small>Merry Christmas</small>🎄 크리스마스 네컷 🎄</h1>
+  <div class="opt-row">
+    <span>⏱ 타이머</span>
+    <div class="seg" id="timerSeg">
+      <button data-v="3">3초</button><button data-v="5" class="on">5초</button><button data-v="10">10초</button>
+    </div>
+  </div>
+  <div class="opt-row">
+    <div class="seg" id="soundSeg"><button data-v="1" class="on">🔔 소리 켬</button><button data-v="0">🔕 끔</button></div>
+    <div class="seg" id="camSeg"><button data-v="user" class="on">🤳 전면</button><button data-v="environment">📷 후면</button></div>
+  </div>
+  <button class="btn red big jua" id="btnStart">📸 촬영 시작!</button>
+  <div class="hint">4번 촬영 → 꾸미기 → 4×6 용지에 두 줄 인쇄</div>
+  <div class="err" id="camErr"></div>
+</section>
+
+<!-- 2. 촬영 화면 -->
+<section class="screen" id="shoot">
+  <div class="shoot-top">
+    <button class="btn ghost sm" id="btnCancel">✕ 취소</button>
+    <div class="jua" id="shotLabel">1 / 4</div>
+    <div style="width:90px"></div>
+  </div>
+  <div class="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <div id="countdown"></div>
+    <div id="flash"></div>
+  </div>
+  <div class="thumbs" id="thumbs"><div>1</div><div>2</div><div>3</div><div>4</div></div>
+</section>
+
+<!-- 3. 확인 화면 -->
+<section class="screen" id="review">
+  <h2 class="jua">사진 확인 ✨ 마음에 안 드는 컷은 다시 찍어요</h2>
+  <div class="grid" id="reviewGrid"></div>
+  <div class="row">
+    <button class="btn ghost" id="btnRetakeAll">↺ 처음부터 다시</button>
+    <button class="btn gold big jua" id="btnToEdit">꾸미러 가기 →</button>
+  </div>
+</section>
+
+<!-- 4. 꾸미기 화면 -->
+<section class="screen" id="edit">
+  <div class="preview-wrap"><canvas id="preview" width="600" height="1800"></canvas></div>
+  <div class="panel">
+    <div class="actions">
+      <button class="btn red" id="btnPrint">🖨️ 인쇄</button>
+      <button class="btn gold" id="btnSave">💾 저장·공유</button>
+      <button class="btn ghost" id="btnBack">← 사진</button>
+      <button class="btn ghost" id="btnHome">🏠 처음</button>
+    </div>
+    <div class="tabs">
+      <button data-tab="tBg" class="on">🎨 배경</button>
+      <button data-tab="tText">✏️ 문구</button>
+      <button data-tab="tSticker">😀 스티커</button>
+    </div>
+
+    <div class="tabpane on" id="tBg">
+      <h3>테마 색</h3>
+      <div class="swatches" id="themeSw"></div>
+      <div class="field">직접 고르기 <input type="color" id="bgColor"></div>
+      <h3>배경 무늬</h3>
+      <div class="chips" id="patternChips"></div>
+      <h3>기타</h3>
+      <label class="field"><input type="checkbox" id="cutMarks" checked style="width:24px;height:24px"> 가운데 자르는 표시 넣기</label>
+    </div>
+
+    <div class="tabpane" id="tText">
+      <h3>큰 문구</h3>
+      <div class="field"><input type="text" id="titleIn" maxlength="30"></div>
+      <h3>작은 문구</h3>
+      <div class="field"><input type="text" id="subIn" maxlength="40"></div>
+      <h3>글꼴</h3>
+      <div class="chips" id="fontChips"></div>
+      <h3>글자 색</h3>
+      <div class="swatches" id="textSw"></div>
+      <div class="field">직접 고르기 <input type="color" id="textColor"></div>
+    </div>
+
+    <div class="tabpane" id="tSticker">
+      <h3>이모티콘 눌러서 붙이기 <span class="small">(사진 위에서 끌어서 이동, 두 손가락으로 크기·회전)</span></h3>
+      <div class="emojis" id="emojiGrid"></div>
+      <h3>글자 스티커</h3>
+      <div class="field"><input type="text" id="txtSticker" maxlength="20" placeholder="예) 우리반 최고!"><button class="btn sm red" id="btnAddText">추가</button></div>
+      <div class="selbox off" id="selBox">
+        <div class="field">크기 <input type="range" id="selSize" min="24" max="400"></div>
+        <div class="field">회전 <input type="range" id="selRot" min="-180" max="180"></div>
+        <div class="field" id="selColorRow">글자색 <input type="color" id="selColor"></div>
+        <div class="row" style="justify-content:flex-start">
+          <button class="btn sm" id="selFront">맨 앞으로</button>
+          <button class="btn sm" id="selDup">복제</button>
+          <button class="btn sm red" id="selDel">🗑 삭제</button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-start; margin-top:14px">
+        <button class="btn sm ghost" style="color:var(--green);border-color:#d9d2c3" id="clearStickers">스티커 모두 지우기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="printArea"><img id="printImg" alt=""></div>
+
+<script>
+(() => {
+  // ---------- 레이아웃 상수 (300dpi 기준: 4x6인치 = 1200x1800, 한 줄 = 600x1800) ----------
+  const W = 600, H = 1800;
+  const PX = 30, PW = 540, PH = 360, PY0 = 50, GAP = 20;
+  const photoY = i => PY0 + i * (PH + GAP);
+  const CAP_TITLE_Y = 1632, CAP_SUB_Y = 1712;
+  const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+  const THEMES = [
+    { name:'레드',     bg:'#b3122e', text:'#ffffff' },
+    { name:'그린',     bg:'#165a3d', text:'#ffffff' },
+    { name:'스노우',   bg:'#f7f3ea', text:'#b3122e' },
+    { name:'미드나잇', bg:'#14213d', text:'#ffd166' },
+    { name:'골드',     bg:'#c9a227', text:'#ffffff' },
+    { name:'핑크',     bg:'#f6c6d0', text:'#8a1c3a' },
+    { name:'스카이',   bg:'#bfe3f5', text:'#14476b' },
+    { name:'블랙',     bg:'#121212', text:'#ffffff' },
+  ];
+  const TEXT_COLORS = ['#ffffff','#111111','#b3122e','#165a3d','#e8c15a','#14476b','#8a1c3a'];
+  const PATTERNS = [
+    { id:'snow',   name:'❄️ 눈송이' },
+    { id:'lights', name:'💡 전구' },
+    { id:'dots',   name:'⚪ 땡땡이' },
+    { id:'stripes',name:'🍭 사탕줄무늬' },
+    { id:'none',   name:'없음' },
+  ];
+  const FONTS = {
+    script: { name:'Merry 필기체', family:'"Great Vibes","Gaegu",cursive', weight:'400', title:84, sub:38 },
+    hand:   { name:'손글씨',       family:'"Gaegu",cursive',               weight:'700', title:66, sub:34 },
+    jua:    { name:'동글동글',     family:'"Jua",sans-serif',               weight:'400', title:60, sub:30 },
+    basic:  { name:'기본',         family:'-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif', weight:'800', title:54, sub:28 },
+  };
+  const EMOJIS = ['🎄','🎅','🤶','⛄','☃️','❄️','🎁','🔔','⭐','🌟','✨','🦌','🍪','🥛','🧦','🕯️','🎀','🍬','🍭','❤️','💚','💖','🫶','👑',
+                  '😍','🥰','😆','😎','🤪','😜','🥳','🤩','😂','😇','👍','✌️','🙌','🎉','🐻','🐶','🐱','🐰','🐧','🦊','🌈','🔥','💯','🍰'];
+
+  const today = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; };
+  const defaultStickers = () => ([
+    { kind:'emoji', text:'🎄', x:72,  y:1738, size:64, rot:-8 },
+    { kind:'emoji', text:'🎁', x:528, y:1738, size:60, rot:8 },
+  ]);
+
+  const state = {
+    shots: [null,null,null,null],
+    timer: 5, sound: true, facing: 'user',
+    bg: THEMES[0].bg, textColor: THEMES[0].text, pattern: 'snow',
+    title: 'Merry Christmas', sub: today(), font: 'script',
+    stickers: defaultStickers(), sel: -1, cutMarks: true,
+  };
+
+  // ---------- 화면 전환 ----------
+  const $ = id => document.getElementById(id);
+  function show(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    $('snow').style.display = (id === 'start') ? '' : 'none';
+  }
+
+  // 시작 화면 눈 내리기
+  (() => {
+    const box = $('snow');
+    for (let i = 0; i < 46; i++) {
+      const el = document.createElement('i');
+      const s = 3 + Math.random() * 7;
+      el.style.cssText = `left:${Math.random()*100}vw;width:${s}px;height:${s}px;opacity:${.4+Math.random()*.5};` +
+        `animation-duration:${7+Math.random()*9}s;animation-delay:${-Math.random()*15}s;--dx:${(Math.random()*80-40)}px`;
+      box.appendChild(el);
+    }
+  })();
+
+  // 세그먼트 버튼
+  function seg(id, onPick){
+    $(id).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      onPick(b.dataset.v);
+    });
+  }
+  seg('timerSeg', v => state.timer = +v);
+  seg('soundSeg', v => state.sound = v === '1');
+  seg('camSeg', v => { state.facing = v; stopCamera(); });
+
+  // ---------- 소리 ----------
+  let actx = null;
+  function beep(freq = 880, dur = .12, vol = .25){
+    if (!state.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      o.connect(g); g.connect(actx.destination);
+      const t = actx.currentTime;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+
+  // ---------- 화면 꺼짐 방지 ----------
+  let wakeLock = null;
+  async function keepAwake(){
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+  // ---------- 카메라 ----------
+  const video = $('video');
+  let stream = null;
+  function stopCamera(){ if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+  async function ensureCamera(){
+    if (stream && stream.active) return true;
+    const err = $('camErr'); err.style.display = 'none';
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nosupport');
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: state.facing, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false
+      });
+      video.srcObject = stream;
+      video.classList.toggle('mirror', state.facing === 'user');
+      await video.play().catch(() => {});
+      if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+      return true;
+    } catch (e) {
+      stream = null;
+      err.innerHTML = location.protocol !== 'https:' && location.hostname !== 'localhost'
+        ? '카메라는 <b>https</b> 주소에서만 켜져요. GitHub Pages 주소(https://…github.io)로 열어 주세요.'
+        : '카메라를 켤 수 없어요. 설정 &gt; Safari(또는 사용 중인 브라우저) &gt; 카메라 권한을 <b>허용</b>으로 바꾼 뒤 새로고침 해 주세요.';
+      err.style.display = 'block';
+      show('start');
+      return false;
+    }
+  }
+  function captureFrame(){
+    const vw = video.videoWidth, vh = video.videoHeight, ratio = PW / PH;
+    let sw = vw, sh = vw / ratio;
+    if (sh > vh) { sh = vh; sw = vh * ratio; }
+    const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 720;
+    const x = c.getContext('2d');
+    if (state.facing === 'user') { x.translate(1080, 0); x.scale(-1, 1); }
+    x.drawImage(video, sx, sy, sw, sh, 0, 0, 1080, 720);
+    return c;
+  }
+
+  // ---------- 촬영 ----------
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let session = { cancel: true };
+
+  function updateThumbs(cur = -1){
+    [...$('thumbs').children].forEach((d, i) => {
+      const s = state.shots[i];
+      d.style.backgroundImage = s ? `url(${s.toDataURL('image/jpeg', .6)})` : '';
+      d.textContent = s ? '' : (i + 1);
+      d.classList.toggle('cur', i === cur);
+    });
+  }
+  function countdown(n){
+    const el = $('countdown');
+    return new Promise(res => {
+      let k = n;
+      const tick = () => {
+        el.textContent = k; el.classList.add('show');
+        el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+        beep(k <= 1 ? 990 : 660);
+      };
+      tick();
+      const t = setInterval(() => {
+        if (session.cancel) { clearInterval(t); el.classList.remove('show'); return res(false); }
+        k--;
+        if (k <= 0) { clearInterval(t); el.classList.remove('show'); res(true); } else tick();
+      }, 1000);
+    });
+  }
+  function flash(){ const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); beep(1500, .25, .3); }
+
+  async function runSession(indices){
+    session = { cancel: false };
+    const me = session;
+    keepAwake();
+    if (!(await ensureCamera())) return;
+    show('shoot');
+    for (let n = 0; n < indices.length; n++) {
+      const i = indices[n];
+      $('shotLabel').textContent = indices.length === 1 ? `${i + 1}번 컷 다시 찍기` : `${n + 1} / 4`;
+      updateThumbs(i);
+      await sleep(700);
+      if (me.cancel) return;
+      const ok = await countdown(state.timer);
+      if (!ok || me.cancel) return;
+      flash();
+      state.shots[i] = captureFrame();
+      updateThumbs(i);
+      await sleep(1000);
+      if (me.cancel) return;
+    }
+    goReview();
+  }
+
+  $('btnStart').onclick = () => { beep(1, .01, .001); state.shots = [null,null,null,null]; runSession([0,1,2,3]); };
+  $('btnCancel').onclick = () => {
+    session.cancel = true;
+    state.shots.every(Boolean) ? goReview() : show('start');
+  };
+
+  // ---------- 확인 화면 ----------
+  function goReview(){
+    const g = $('reviewGrid'); g.innerHTML = '';
+    state.shots.forEach((s, i) => {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      cell.innerHTML = `<img src="${s.toDataURL('image/jpeg', .8)}"><span class="num">${i + 1}</span>`;
+      const b = document.createElement('button');
+      b.className = 'btn sm retake'; b.textContent = '↺ 다시 찍기';
+      b.onclick = () => runSession([i]);
+      cell.appendChild(b); g.appendChild(cell);
+    });
+    show('review');
+  }
+  $('btnRetakeAll').onclick = () => { state.shots = [null,null,null,null]; runSession([0,1,2,3]); };
+  $('btnToEdit').onclick = () => { state.sel = -1; syncControls(); show('edit'); render(); };
+
+  // ---------- 그리기 ----------
+  function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function hexA(hex, a){
+    const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  }
+  function isLight(hex){
+    const n = parseInt(hex.replace('#', ''), 16);
+    return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 170;
+  }
+  function flake(ctx, x, y, r, rot){
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    for (let k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * .55); ctx.lineTo(-r * .28, -r * .8);
+      ctx.moveTo(0, -r * .55); ctx.lineTo(r * .28, -r * .8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawLights(ctx, y0, flip){
+    const cols = ['#ff3b3b', '#ffd23f', '#3ddc84', '#4fc3ff', '#ff8be0'];
+    ctx.save();
+    ctx.strokeStyle = isLight(state.bg) ? '#2a4d3a' : 'rgba(255,255,255,.55)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let x = -10; x <= W + 10; x += 5) { const yy = y0 + Math.sin(x / 60 * Math.PI) * 7 * flip; x === -10 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); }
+    ctx.stroke();
+    for (let i = 0, x = 22; x < W; x += 46, i++) {
+      const yy = y0 + Math.sin(x / 60 * Math.PI) * 7 * flip;
+      const c = cols[i % cols.length];
+      const g = ctx.createRadialGradient(x, yy + 12 * flip, 1, x, yy + 12 * flip, 22);
+      g.addColorStop(0, hexA(c, .55)); g.addColorStop(1, hexA(c, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, yy + 12 * flip, 22, 0, 7); ctx.fill();
+      ctx.fillStyle = '#444'; ctx.fillRect(x - 4, yy - (flip > 0 ? 0 : 6), 8, 6);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, yy + 13 * flip, 7, 11, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(x - 2, yy + 10 * flip, 2, 4, 0, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawPattern(ctx){
+    const pc = state.textColor;
+    const rnd = mulberry32(20261225);
+    ctx.save();
+    if (state.pattern === 'snow') {
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 170; i++) {
+        const x = rnd() * W, y = rnd() * H, kind = rnd(), r = 3 + rnd() * 12, a = .35 + rnd() * .5, rot = rnd() * 6;
+        if (kind < .35) { ctx.strokeStyle = hexA(pc, a); ctx.lineWidth = Math.max(1.5, r / 6); flake(ctx, x, y, r + 4, rot); }
+        else { ctx.fillStyle = hexA(pc, a * .8); ctx.beginPath(); ctx.arc(x, y, r / 3 + 1, 0, 7); ctx.fill(); }
+      }
+    } else if (state.pattern === 'dots') {
+      ctx.fillStyle = hexA(pc, .22);
+      for (let y = 0, row = 0; y < H + 30; y += 34, row++)
+        for (let x = (row % 2) * 17; x < W + 30; x += 34) { ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); }
+    } else if (state.pattern === 'stripes') {
+      ctx.fillStyle = hexA(pc, .2);
+      for (let k = -H; k < W + H; k += 56) {
+        ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + 26, 0); ctx.lineTo(k + 26 + H * .6, H); ctx.lineTo(k + H * .6, H); ctx.closePath(); ctx.fill();
+      }
+    } else if (state.pattern === 'lights') {
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 60; i++) {
+        const x = rnd() * W, y = 1560 + rnd() * 230, r = 2 + rnd() * 4;
+        ctx.fillStyle = hexA(pc, .25 + rnd() * .4); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      }
+      drawLights(ctx, 8, 1);
+      drawLights(ctx, 1792, -1);
+    }
+    ctx.restore();
+  }
+  function fitFont(ctx, text, f, size, maxW){
+    let s = size;
+    do { ctx.font = `${f.weight} ${s}px ${f.family}`; s -= 2; } while (ctx.measureText(text).width > maxW && s > 16);
+  }
+  function renderStrip(ctx, ox, opts = {}){
+    ctx.save(); ctx.translate(ox, 0);
+    ctx.fillStyle = state.bg; ctx.fillRect(0, 0, W, H);
+    drawPattern(ctx);
+    // 사진
+    for (let i = 0; i < 4; i++) {
+      const y = photoY(i), s = state.shots[i];
+      if (s) ctx.drawImage(s, PX, y, PW, PH);
+      else {
+        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(PX, y, PW, PH);
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.font = `800 60px ${FONTS.basic.family}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, W / 2, y + PH / 2);
+      }
+    }
+    // 문구
+    const f = FONTS[state.font];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = state.textColor;
+    if (state.title) { fitFont(ctx, state.title, f, f.title, 500); ctx.fillText(state.title, W / 2, CAP_TITLE_Y); }
+    if (state.sub) { ctx.globalAlpha = .9; fitFont(ctx, state.sub, f, f.sub, 360); ctx.fillText(state.sub, W / 2, CAP_SUB_Y); ctx.globalAlpha = 1; }
+    // 스티커
+    state.stickers.forEach((s, i) => {
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot * Math.PI / 180);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (s.kind === 'text') {
+        ctx.font = `${f.weight} ${s.size}px ${f.family}`;
+        ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, s.size * .12);
+        ctx.strokeStyle = isLight(s.color) ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.9)';
+        ctx.strokeText(s.text, 0, 0);
+        ctx.fillStyle = s.color; ctx.fillText(s.text, 0, 0);
+      } else {
+        ctx.font = `${s.size}px ${EMOJI_FONT}`;
+        ctx.fillText(s.text, 0, s.size * .06);
+      }
+      s._w = ctx.measureText(s.text).width; s._h = s.size * 1.05;
+      if (opts.selection && i === state.sel) {
+        ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = '#e8c15a';
+        ctx.strokeRect(-s._w / 2 - 10, -s._h / 2 - 10, s._w + 20, s._h + 20);
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+  const pctx = $('preview').getContext('2d');
+  let raf = 0;
+  function render(){
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => { pctx.clearRect(0, 0, W, H); renderStrip(pctx, 0, { selection: true }); });
+  }
+  function renderFinal(){
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 1800;
+    const x = c.getContext('2d');
+    renderStrip(x, 0); renderStrip(x, 600);
+    if (state.cutMarks) {
+      x.strokeStyle = isLight(state.bg) ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.7)'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(600, 0); x.lineTo(600, 22); x.moveTo(600, 1778); x.lineTo(600, 1800); x.stroke();
+    }
+    return c;
+  }
+
+  // ---------- 스티커 조작 (끌기 / 두 손가락 크기·회전) ----------
+  const cv = $('preview');
+  const pointers = new Map();
+  let drag = null, gesture = null;
+  function toStrip(e){ const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+  function hit(p){
+    for (let i = state.stickers.length - 1; i >= 0; i--) {
+      const s = state.stickers[i]; if (!s._w) continue;
+      const a = -s.rot * Math.PI / 180, dx = p.x - s.x, dy = p.y - s.y;
+      const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(lx) <= s._w / 2 + 18 && Math.abs(ly) <= s._h / 2 + 18) return i;
+    }
+    return -1;
+  }
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    const p = toStrip(e); pointers.set(e.pointerId, p);
+    if (pointers.size === 1) {
+      const i = hit(p);
+      state.sel = i;
+      drag = i >= 0 ? { i, ox: p.x - state.stickers[i].x, oy: p.y - state.stickers[i].y } : null;
+      if (i >= 0) showTab('tSticker');
+      syncSel(); render();
+    } else if (pointers.size === 2 && state.sel >= 0) {
+      const [a, b] = [...pointers.values()], s = state.stickers[state.sel];
+      gesture = { d0: dist(a, b), a0: ang(a, b), size0: s.size, rot0: s.rot }; drag = null;
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const p = toStrip(e); pointers.set(e.pointerId, p);
+    if (gesture && pointers.size >= 2 && state.sel >= 0) {
+      const [a, b] = [...pointers.values()], s = state.stickers[state.sel];
+      s.size = clamp(gesture.size0 * dist(a, b) / gesture.d0, 24, 400);
+      let r = gesture.rot0 + ang(a, b) - gesture.a0; r = ((r + 540) % 360) - 180; s.rot = r;
+      syncSel(); render();
+    } else if (drag) {
+      const s = state.stickers[drag.i];
+      s.x = clamp(p.x - drag.ox, 0, W); s.y = clamp(p.y - drag.oy, 0, H); render();
+    }
+  });
+  const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) gesture = null; if (pointers.size === 0) drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  // ---------- 꾸미기 패널 ----------
+  function showTab(id){
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+    document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === id));
+  }
+  document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+
+  // 테마
+  THEMES.forEach(t => {
+    const d = document.createElement('div'); d.className = 'sw'; d.style.background = t.bg; d.style.color = t.text; d.textContent = t.name;
+    d.onclick = () => { state.bg = t.bg; state.textColor = t.text; syncControls(); render(); };
+    d.dataset.bg = t.bg; $('themeSw').appendChild(d);
+  });
+  $('bgColor').oninput = e => { state.bg = e.target.value; syncControls(); render(); };
+  PATTERNS.forEach(p => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = p.name; b.dataset.v = p.id;
+    b.onclick = () => { state.pattern = p.id; syncControls(); render(); };
+    $('patternChips').appendChild(b);
+  });
+  $('cutMarks').onchange = e => state.cutMarks = e.target.checked;
+
+  // 문구
+  $('titleIn').oninput = e => { state.title = e.target.value; render(); };
+  $('subIn').oninput = e => { state.sub = e.target.value; render(); };
+  Object.entries(FONTS).forEach(([k, f]) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = f.name; b.dataset.v = k;
+    b.style.fontFamily = f.family; b.style.fontWeight = f.weight; b.style.fontSize = '20px';
+    b.onclick = () => { state.font = k; syncControls(); render(); };
+    $('fontChips').appendChild(b);
+  });
+  TEXT_COLORS.forEach(c => {
+    const d = document.createElement('div'); d.className = 'sw'; d.style.background = c; d.style.width = d.style.height = '48px';
+    d.dataset.c = c; d.onclick = () => { state.textColor = c; syncControls(); render(); };
+    $('textSw').appendChild(d);
+  });
+  $('textColor').oninput = e => { state.textColor = e.target.value; syncControls(); render(); };
+
+  // 스티커
+  function addSticker(s){
+    const n = state.stickers.length % 5;
+    state.stickers.push(Object.assign({ x: W / 2 + (n - 2) * 30, y: 560 + n * 60, size: 110, rot: 0 }, s));
+    state.sel = state.stickers.length - 1; syncSel(); render();
+  }
+  EMOJIS.forEach(em => {
+    const b = document.createElement('button'); b.textContent = em;
+    b.onclick = () => addSticker({ kind: 'emoji', text: em });
+    $('emojiGrid').appendChild(b);
+  });
+  $('btnAddText').onclick = () => {
+    const t = $('txtSticker').value.trim(); if (!t) return;
+    addSticker({ kind: 'text', text: t, size: 56, color: state.textColor }); $('txtSticker').value = ''; $('txtSticker').blur();
+  };
+  const selS = () => state.stickers[state.sel];
+  $('selSize').oninput = e => { if (selS()) { selS().size = +e.target.value; render(); } };
+  $('selRot').oninput = e => { if (selS()) { selS().rot = +e.target.value; render(); } };
+  $('selColor').oninput = e => { if (selS()) { selS().color = e.target.value; render(); } };
+  $('selDel').onclick = () => { if (selS()) { state.stickers.splice(state.sel, 1); state.sel = -1; syncSel(); render(); } };
+  $('selFront').onclick = () => { if (selS()) { const s = state.stickers.splice(state.sel, 1)[0]; state.stickers.push(s); state.sel = state.stickers.length - 1; render(); } };
+  $('selDup').onclick = () => { if (selS()) { const s = selS(); addSticker({ ...s, x: clamp(s.x + 40, 0, W), y: clamp(s.y + 40, 0, H), _w: 0 }); } };
+  $('clearStickers').onclick = () => { state.stickers = []; state.sel = -1; syncSel(); render(); };
+
+  function syncSel(){
+    const s = selS();
+    $('selBox').classList.toggle('off', !s);
+    if (!s) return;
+    $('selSize').value = Math.round(s.size); $('selRot').value = Math.round(s.rot);
+    $('selColorRow').style.display = s.kind === 'text' ? '' : 'none';
+    if (s.kind === 'text') $('selColor').value = s.color;
+  }
+  function syncControls(){
+    document.querySelectorAll('#themeSw .sw').forEach(d => d.classList.toggle('on', d.dataset.bg.toLowerCase() === state.bg.toLowerCase()));
+    document.querySelectorAll('#textSw .sw').forEach(d => d.classList.toggle('on', d.dataset.c.toLowerCase() === state.textColor.toLowerCase()));
+    document.querySelectorAll('#patternChips .chip').forEach(b => b.classList.toggle('on', b.dataset.v === state.pattern));
+    document.querySelectorAll('#fontChips .chip').forEach(b => b.classList.toggle('on', b.dataset.v === state.font));
+    $('bgColor').value = state.bg; $('textColor').value = state.textColor;
+    $('titleIn').value = state.title; $('subIn').value = state.sub; $('cutMarks').checked = state.cutMarks;
+    syncSel();
+  }
+
+  // ---------- 저장 / 인쇄 ----------
+  const stamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`; };
+  $('btnSave').onclick = async () => {
+    const c = renderFinal();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95));
+    const name = `christmas4cut_${stamp()}.jpg`;
+    const file = new File([blob], name, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: '크리스마스 네컷' }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  $('btnPrint').onclick = async () => {
+    const img = $('printImg');
+    img.src = renderFinal().toDataURL('image/jpeg', .95);
+    try { await img.decode(); } catch (e) {}
+    window.print();
+  };
+  $('btnBack').onclick = () => goReview();
+  $('btnHome').onclick = () => {
+    if (!confirm('처음 화면으로 갈까요? 지금 사진은 사라져요.\n(배경·문구 설정은 그대로 유지돼요)')) return;
+    state.shots = [null,null,null,null]; state.stickers = defaultStickers(); state.sel = -1; state.sub = today();
+    show('start');
+  };
+
+  // 글꼴이 늦게 로드돼도 다시 그리기
+  if (document.fonts) {
+    Object.values(FONTS).forEach(f => document.fonts.load(`${f.weight} 40px ${f.family}`, 'Merry Christmas 크리스마스').catch(() => {}));
+    document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', render);
+    document.fonts.ready.then(render);
+  }
+  syncControls();
+})();
+</script>
+</body>
+</html>
